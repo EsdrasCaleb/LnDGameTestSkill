@@ -11,7 +11,7 @@ Two composable, engine-agnostic skills for method-driven game test work. The env
 - [`references/schemas.md`](references/schemas.md) — Draft 2020-12 JSON Schemas and payload examples.
 - [`assets/prompts/`](assets/prompts/) — source-workflow-aligned system and user templates with neutral `{{...}}` placeholders.
 - [`examples/`](examples/) — C# and TypeScript method inventories with call-site expansion and harness manifests.
-- [`scripts/validate_repo.py`](scripts/validate_repo.py) — lightweight repository contract check. It uses Python 3 as a lint-script implementation only; it does not prescribe the project's test runner.
+- [`scripts/validate_repo.py`](scripts/validate_repo.py) — repository/schema lint tool for maintainers. Python 3 is only the implementation language of this lint script; it is not a target-stack runtime dependency, harness prerequisite, or project test runner.
 
 ## Adoption
 
@@ -20,7 +20,7 @@ Two composable, engine-agnostic skills for method-driven game test work. The env
 3. Run `lnd-test-env-bootstrap` first when a Harness Manifest is missing or stale. Use `dry_run` for discovery. Use `apply` only after explicit confirmation or through an authorized CI/CLI invocation.
 4. Give `lnd-test-core` the manifest and target scope. Unless filtered by an explicit target selection, it processes each method in `method_inventory`; it first uses reduced class/context and expands to callers, callees, usage sites, or dependencies only when required to understand behavior or write a grounded test.
 5. Let the manifest's observed runner and conventions determine test syntax and execution commands. Unknown values stay unknown; these skills do not supply a default runner.
-6. Run the repository check with `python3 scripts/validate_repo.py`.
+6. For repository maintenance, run the schema/repository lint with `python3 scripts/validate_repo.py`. Do not add this script or its interpreter to a target project's runtime or test dependencies.
 
 The templates use simple `{{placeholder}}` substitutions and keep the same stage sequence as the source workflow in [`laundryndishes/Editor/Templates`](https://github.com/EsdrasCaleb/laundryndishes/tree/main/Editor/Templates). A Scriban adapter may map source values such as `sut_class`, `enhanced_context`, and `current_test_case` to the neutral inputs used here; conditional rendering belongs in that adapter, not in static rules.
 
@@ -38,7 +38,7 @@ Skipped stages consume no unnecessary tokens and produce no empty or invented pl
 
 ## Examples
 
-The [`csharp-method`](examples/csharp-method/) and [`typescript-method`](examples/typescript-method/) examples show how a target expands to relevant callers, callees, and test usage sites. They intentionally leave execution commands unset where no project runner configuration is present; these are manifest/context fixtures, not runnable test projects.
+The [`csharp-method`](examples/csharp-method/) and [`typescript-method`](examples/typescript-method/) examples show how a target expands to relevant callers, callees, and test usage sites. They intentionally leave execution commands unset where no project runner configuration is present; these are manifest/context fixtures, not runnable test projects. [`correction-cycle`](examples/correction-cycle/) is a separate minimal executable example of one actual test failure and its one-attempt minimal correction.
 
 ## License
 

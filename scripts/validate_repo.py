@@ -253,7 +253,7 @@ def validate_manifest_sources(manifest, relative, errors):
 
 
 def validate_manifests(schema, errors):
-    paths = sorted((ROOT / "examples").rglob("manifest.json"))
+    paths = sorted((ROOT / "examples").rglob("harness-manifest.json"))
     if not paths:
         fail(errors, "examples: no Harness Manifest examples found")
     for path in paths:
@@ -263,6 +263,33 @@ def validate_manifests(schema, errors):
             continue
         validate_instance(manifest, schema, schema, relative, errors)
         validate_manifest_sources(manifest, relative, errors)
+
+
+def validate_correction_fixture(errors):
+    base = ROOT / "examples/correction-cycle"
+    case = load_json(base / "correction-case.json", errors)
+    if case is None:
+        return
+    if case.get("flags", {}).get("max_corrections") != 1:
+        fail(errors, "examples/correction-cycle: expected max_corrections=1")
+    if case.get("runner_exit_code") != 1:
+        fail(errors, "examples/correction-cycle: draft runner failure must be recorded")
+    for key in ("draft_test", "expected_patch", "corrected_test", "harness_manifest", "runner_output"):
+        if not (base / case.get(key, "")).is_file():
+            fail(errors, f"examples/correction-cycle: missing {key} fixture")
+    draft = (base / case["draft_test"]).read_text(encoding="utf-8")
+    corrected = (base / case["corrected_test"]).read_text(encoding="utf-8")
+    patch = (base / case["expected_patch"]).read_text(encoding="utf-8")
+    if "resolveDamage(10, 3), 8" not in draft or "resolveDamage(10, 3), 7" not in corrected:
+        fail(errors, "examples/correction-cycle: expected one assertion correction from 8 to 7")
+    if "-  assert.equal(resolveDamage(10, 3), 8);" not in patch:
+        fail(errors, "examples/correction-cycle: patch does not contain the failing assertion")
+    if "+  assert.equal(resolveDamage(10, 3), 7);" not in patch:
+        fail(errors, "examples/correction-cycle: patch does not contain the corrected assertion")
+    output = re.sub(r"\s+", " ", (base / case["runner_output"]).read_text(encoding="utf-8")).strip()
+    excerpt = re.sub(r"\s+", " ", case.get("error_excerpt", "")).strip()
+    if not excerpt or excerpt not in output:
+        fail(errors, "examples/correction-cycle: captured runner output does not match error_excerpt")
 
 
 def validate_frontmatter(errors):
@@ -334,6 +361,17 @@ def validate_core_specs(errors):
     for name in ("enable_intention", "enable_scenarios", "enhancement_loops", "max_corrections"):
         if f"`{name}`" not in flags:
             fail(errors, f"references/stage-flags.md: missing flag {name}")
+    env_skill = (ROOT / "skills/lnd-test-env-bootstrap/SKILL.md").read_text(encoding="utf-8")
+    core_skill = (ROOT / "skills/lnd-test-core/SKILL.md").read_text(encoding="utf-8")
+    if "harness-manifest.json" not in env_skill or "harness-manifest.json" not in core_skill:
+        fail(errors, "skills: bootstrap/core handoff must name harness-manifest.json")
+    if "usage-context-user.md" not in core_skill:
+        fail(errors, "lnd-test-core: missing usage-context-user.md expansion handoff")
+    if not (ROOT / "assets/prompts/usage-context-user.md").is_file():
+        fail(errors, "assets/prompts: usage-context-user.md is missing")
+    readme = (ROOT / "README.md").read_text(encoding="utf-8").lower()
+    if "not a target-stack runtime dependency" not in readme:
+        fail(errors, "README.md: clarify validator is not a target runtime dependency")
 
 
 def main():
@@ -345,6 +383,7 @@ def main():
     manifest_schema = schemas.get("Harness Manifest")
     if manifest_schema:
         validate_manifests(manifest_schema, errors)
+    validate_correction_fixture(errors)
     if errors:
         print("\n".join(f"FAIL: {error}" for error in errors), file=sys.stderr)
         print(f"{len(errors)} validation error(s)", file=sys.stderr)

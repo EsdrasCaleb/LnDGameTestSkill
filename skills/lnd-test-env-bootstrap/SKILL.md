@@ -20,7 +20,11 @@ Discover the existing harness and static-analysis context required by `lnd-test-
 3. Record execution parameters and observed runner conventions from configuration, scripts, and test files. Do not invent a command or silently substitute a familiar runner. Represent unknown runner, command, or location values explicitly.
 4. Record existing test examples and the source/test search universe. Use concise excerpts and focused references, not a bulk dump of the repository.
 5. Report harness gaps, discovery limitations, required setup, teardown, and cleanup. Any provisioning must be idempotent and isolated from production code and primary content.
-6. Return the canonical JSON Harness Manifest described in [`../../references/harness-manifest.md`](../../references/harness-manifest.md) and [`../../references/schemas.md`](../../references/schemas.md). Record mode/status and separate `proposed`, `created`, and `reused` artifacts in `provisioning`; distinguish observed and unknown values.
+6. Return the canonical JSON Harness Manifest described in [`../../references/harness-manifest.md`](../../references/harness-manifest.md) and [`../../references/schemas.md`](../../references/schemas.md). Its canonical filename is `harness-manifest.json`. In `dry_run`, return the JSON payload without writing it; in authorized `apply`, persist it at the caller-designated path (default `harness-manifest.json` in the requested workspace). Record mode/status and separate `proposed`, `created`, and `reused` artifacts in `provisioning`; distinguish observed and unknown values.
+
+## Handoff to core
+
+Give `lnd-test-core` the generated `harness-manifest.json` path or its exact JSON payload. If the file is absent, stale, or outside the declared search scope, rerun discovery rather than inventing a manifest. Core owns method selection and test generation; bootstrap owns harness discovery and authorized isolated setup.
 
 ## Provisioning boundary
 
