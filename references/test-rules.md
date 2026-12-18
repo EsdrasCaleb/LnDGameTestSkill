@@ -1,29 +1,30 @@
 # Test Rules
 
-These rules apply to every stage and output.
+These rules apply across all stages, languages, engines, and runners.
 
-## Evidence and uncertainty
+## Evidence and scope
 
-- Use only supplied target code, context, intent, scenario/mission data, and actual test-runner/compiler feedback.
-- Never fabricate an API, object, component, runtime state, dependency, expected result, or error.
-- When summarizing a scene, level, or entity excerpt, mark absent or ambiguous facts as `unknown` or `not in excerpt`. A summary is not permission to infer unseen state.
-- Separate observed facts, caller-provided expectations, and assumptions. If evidence conflicts or is insufficient, report the limitation rather than resolving it by invention.
+- Treat the Harness Manifest as a scoped evidence index, not proof that undiscovered code or call sites do not exist. Preserve its recorded gaps and limitations.
+- Generate tests for every method in scope unless the caller explicitly selects a subset. Never silently omit a manifest method.
+- Start from reduced method/class context. Expand to callers, callees, usage sites, dependencies, or examples only when needed to establish observable behavior or valid test setup.
+- Cite paths and excerpts from the supplied source/context for non-obvious behavior. Never fabricate methods, fields, dependencies, call relationships, runtime facts, or runner behavior.
+- Unknown runner details and unavailable execution state remain unknown; do not supply a familiar default or claim a test ran.
 
-## Test quality
+## Test design
 
-- Generate tests, not production-code changes. Keep each test tied to a target behavior and explicit expected outcome.
-- Prefer focused scenarios, meaningful assertions, deterministic setup, and isolated state. Exercise relevant boundaries and failure behavior only when supported by the evidence.
-- For integration missions, preserve the relationship and data flow among the participating entities. Prioritize target code and concise summaries/connections relevant to the mission; do not dump all methods of all participants by default.
-- Avoid unnecessary mocks when the mission specifically concerns interaction. Use a mock only when it is supported by the supplied architecture and does not erase the behavior under test.
-- Evaluation and refinement must identify evidence-based findings and make only material improvements. Do not rewrite tests merely to create activity.
+- Scenarios are distinct, independently verifiable and method-focused. Cover applicable behavior and edge conditions without forcing irrelevant categories.
+- Generate tests using the observed test framework, runner conventions, and actual signatures in the manifest/context. Keep assertions observable, deterministic, and traceable to evidence.
+- Do not call inaccessible/private methods or introduce fake production classes to bypass dependencies. Use relevant existing usage sites and test examples to determine valid setup.
+- Evaluate only concrete defects. Refine only when the evidence supports a material improvement; preserve valid coverage and intent.
+- Correction is limited to actual supplied build/runner errors and changes test artifacts only.
 
-## Scope, writes, and error correction
+## Harness and mutation boundaries
 
-- The core skill may output test files and test-related data, but must not mutate production code, primary scene/level files, or environment configuration.
-- Environment discovery/provisioning belongs to `lnd-test-env-bootstrap`. Discovery defaults to `dry_run`; `apply` requires explicit confirmation or authorized CI/CLI execution.
-- Correct only from actual runner/compiler feedback, within `max_corrections`. Make minimal test-only changes, preserve intended assertions, and state unresolved errors.
-- Never claim execution, setup, cleanup, or success unless it actually occurred.
+- The core skill produces tests and test-related structured data. It does not modify production code, project-wide configuration, or primary scene/level files.
+- Bootstrap discovery defaults to `dry_run`; `apply` requires explicit confirmation or authorized CI/CLI execution.
+- Harness artifacts must be isolated, idempotent, and have explicit setup, teardown, cleanup, and honest partial/blocker reporting.
+- The architecture is method/call-site based. It does not require scene-wide observation, scene learning, or rigid engine snapshots.
 
-## Payload separation and telemetry
+## Static rules and mutable inputs
 
-Keep stable rules in system/reference files. Pass mutable `target`, `context`, `scene_excerpt`, `errors`, and other project inputs in user payloads. Telemetry, benchmark reports, prompt archives, and token counters are consumer-side integrations, not part of this skill's contract.
+Keep stable instructions in system/reference files. Pass mutable `target_method`, `reduced_context`, `extended_context`, `usage_sites`, `harness_manifest`, and `errors` through user payloads. Metrics, prompt archives, and token counters are consumer-side integrations, not core outputs.

@@ -1,42 +1,44 @@
 # LnD Game Test Skills
 
-Composable, engine-agnostic skills and prompt assets for planning, generating, reviewing, refining, and correcting game tests. The contract treats every generated artifact as a test; it does not prescribe an engine, runtime, editor, agent, or IDE.
+Two composable, engine-agnostic skills for method-driven game test work. The environment skill discovers a test harness and emits a canonical JSON Harness Manifest; the core skill consumes that manifest to generate tests across the methods in the declared repository scope. There is no scene-wide reverse-engineering or scene-learning harness.
 
 ## Repository map
 
-- [`skills/lnd-test-core/SKILL.md`](skills/lnd-test-core/SKILL.md) — intention, scenario and mission planning, test generation, evaluation, enhancement, and correction from actual runner/compiler feedback.
-- [`skills/lnd-test-env-bootstrap/SKILL.md`](skills/lnd-test-env-bootstrap/SKILL.md) — discovery and explicitly authorized creation of isolated test prerequisites.
-- [`references/test-rules.md`](references/test-rules.md) and [`references/stage-flags.md`](references/stage-flags.md) — shared grounding, safety, and pipeline contracts.
-- [`references/schemas.md`](references/schemas.md) — JSON Schemas and representative payloads.
-- [`assets/prompts/`](assets/prompts/) — static system guidance and stage-specific user templates using `{{...}}` placeholders.
-- [`examples/`](examples/) — runnable, self-contained Python examples; Python is an example format, not a core requirement.
-- [`scripts/validate_repo.py`](scripts/validate_repo.py) — standard-library validation for schemas/examples, skill frontmatter, local links, and engine-neutral core files.
+- [`skills/lnd-test-env-bootstrap/SKILL.md`](skills/lnd-test-env-bootstrap/SKILL.md) — discover or, when explicitly authorized, provision a test harness and report its evidence and limitations.
+- [`skills/lnd-test-core/SKILL.md`](skills/lnd-test-core/SKILL.md) — inventory-driven intention, scenarios, generation, evaluation, refinement, and correction.
+- [`references/harness-manifest.md`](references/harness-manifest.md) — canonical Harness Manifest contract and method/usage-site semantics.
+- [`references/stage-flags.md`](references/stage-flags.md) and [`references/test-rules.md`](references/test-rules.md) — stage controls and shared grounding/safety rules.
+- [`references/schemas.md`](references/schemas.md) — Draft 2020-12 JSON Schemas and payload examples.
+- [`assets/prompts/`](assets/prompts/) — source-workflow-aligned system and user templates with neutral `{{...}}` placeholders.
+- [`examples/`](examples/) — C# and TypeScript method inventories with call-site expansion and harness manifests.
+- [`scripts/validate_repo.py`](scripts/validate_repo.py) — lightweight repository contract check. It uses Python 3 as a lint-script implementation only; it does not prescribe the project's test runner.
 
-## Adopt with Copilot, agents, or your own tooling
+## Adoption
 
-1. Pin this repository to a reviewed Git tag or release (for example, `v1.0.0`); do not consume a moving default branch in production automation.
-2. Copy or reference the core skill and its `references/` and `assets/prompts/` alongside your chosen agent. Include the environment-bootstrap skill only when setup discovery or isolated provisioning is needed.
-3. Pass mutable project inputs in the user payload: `target`, `context`, `scene_excerpt`, `errors`, and any explicit intent, scenarios, missions, tests, and stage flags. Keep the system prompt and references as static rules.
-4. Map generated tests to your own test runner. For CI/CLI, authorize bootstrap `apply` only through an explicit confirmation or an authorized invocation; otherwise use `dry_run`. Treat telemetry, benchmark files, prompt archives, and token counters as consumer-side integrations, never as core skill outputs.
-5. Run `python3 scripts/validate_repo.py` after updating this repository or adapting its schemas/templates.
+1. Pin to a reviewed Git tag/release (for example, `v1.0.0`) rather than consuming the moving default branch in production.
+2. Package both skills with `references/` and `assets/prompts/`. Keep the system rules static; pass project-specific values in stage user payloads.
+3. Run `lnd-test-env-bootstrap` first when a Harness Manifest is missing or stale. Use `dry_run` for discovery. Use `apply` only after explicit confirmation or through an authorized CI/CLI invocation.
+4. Give `lnd-test-core` the manifest and target scope. Unless filtered by an explicit target selection, it processes each method in `method_inventory`; it first uses reduced class/context and expands to callers, callees, usage sites, or dependencies only when required to understand behavior or write a grounded test.
+5. Let the manifest's observed runner and conventions determine test syntax and execution commands. Unknown values stay unknown; these skills do not supply a default runner.
+6. Run the repository check with `python3 scripts/validate_repo.py`.
 
-Agent packaging varies. If an agent expects a particular discovery filename or install layout, adapt only the packaging wrapper; preserve the engine-neutral contract, flag semantics, and grounding rules in these files.
+The templates use simple `{{placeholder}}` substitutions and keep the same stage sequence as the source workflow in [`laundryndishes/Editor/Templates`](https://github.com/EsdrasCaleb/laundryndishes/tree/main/Editor/Templates). A Scriban adapter may map source values such as `sut_class`, `enhanced_context`, and `current_test_case` to the neutral inputs used here; conditional rendering belongs in that adapter, not in static rules.
 
-## Pipeline controls
+## Stage controls
 
 | Input | Default | Meaning |
 | --- | --- | --- |
-| `enable_intention` | `true` | Derive a concise behavior intention before planning. |
-| `enable_scenarios` | `true` | Plan unit scenarios or discover integration missions. |
-| `enhancement_loops` | `1` | Number of optional test evaluation/refinement passes; `0` skips them. |
-| `max_corrections` | `3` | Maximum correction attempts using actual runner/compiler errors; `0` skips correction. |
-| `preset` | none | Optional `unit-fast`, `unit-full`, or `integration-mission` defaults. |
+| `enable_intention` | `true` | Summarize the target method's functional intention. |
+| `enable_scenarios` | `true` | Produce distinct method-focused test scenarios. |
+| `enhancement_loops` | `1` | Maximum evaluation/refinement loops; `0` skips both. |
+| `max_corrections` | `3` | Maximum corrections from actual build/runner errors; `0` skips correction. |
+| `preset` | none | Optional `unit-fast` or `unit-full`; explicit flags override preset values. |
 
-Explicit flags override preset defaults. Skipped stages must consume no unnecessary tokens and must not produce placeholder outputs. See [`references/stage-flags.md`](references/stage-flags.md) for exact behavior.
+Skipped stages consume no unnecessary tokens and produce no empty or invented placeholder outputs. See [`references/stage-flags.md`](references/stage-flags.md).
 
 ## Examples
 
-The unit fixture can be run with `python3 -m unittest discover -s examples/unit-test -p 'test_*.py'`. The mission fixture can be run with `python3 -m unittest discover -s examples/integration-mission -p 'test_*.py'`. Both use only Python's standard library and illustrate one possible implementation, not a required test format.
+The [`csharp-method`](examples/csharp-method/) and [`typescript-method`](examples/typescript-method/) examples show how a target expands to relevant callers, callees, and test usage sites. They intentionally leave execution commands unset where no project runner configuration is present; these are manifest/context fixtures, not runnable test projects.
 
 ## License
 

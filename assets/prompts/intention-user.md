@@ -1,7 +1,16 @@
-Summarize the intended behavior and relevant boundary of the supplied target. Use only the evidence below. If the behavior cannot be established, state what is unknown rather than guessing.
+Target method:
+{{target_method}}
 
-Target:
-{{target}}
+Reduced method/class context:
+{{reduced_context}}
 
-Context:
-{{context}}
+Relevant extended context, if needed:
+{{extended_context}}
+
+Relevant usage sites:
+{{usage_sites}}
+
+Harness Manifest:
+{{harness_manifest}}
+
+Describe the observable functional intention of the target method in exactly one concise technical sentence. Focus on what it does, not how it is implemented. Use only supplied evidence.

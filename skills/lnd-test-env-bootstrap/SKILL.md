@@ -1,27 +1,29 @@
 ---
 name: lnd-test-env-bootstrap
-description: Discover missing test-environment prerequisites and, when explicitly authorized, create isolated harnesses, fixtures, and setup/teardown hooks.
+description: Discover a project's test harness and method/call-site context across languages and engines, then optionally provision isolated test setup when authorized.
 ---
 
 # LnD Test Environment Bootstrap
 
-Discover whether the supplied target and tests have the prerequisites needed to run. When authorized, create only isolated test-environment artifacts; do not alter production behavior, product code, or primary scene/level files.
+Discover the existing harness and static-analysis context required by `lnd-test-core`. Work from the repository and requested source/test scope; do not build a scene-wide model or infer runtime state from unrelated project assets.
 
 ## Modes and authorization
 
-- `dry_run` is the default for discovery. Report what is missing, what could be created or reused, proposed paths, setup/teardown, cleanup, and blockers without writing.
-- `apply` may write only after explicit user confirmation or through an authorized CI/CLI invocation. A request to inspect or plan is not authorization to write.
-- If authorization is absent or ambiguous, remain in `dry_run`. Never claim an artifact was created when it was only proposed.
+- `dry_run` is the default. Inspect and report the existing harness, method definitions, call sites, runner conventions, test examples, search universe, gaps, and cleanup/teardown notes without writing.
+- `apply` may create or update only isolated test harness artifacts after explicit user confirmation or an authorized CI/CLI invocation.
+- If authorization is absent or ambiguous, stay in `dry_run`. Never report proposed artifacts as created.
 
-## Discovery and apply workflow
+## Discovery workflow
 
-1. Inspect supplied project files and test context. Identify only prerequisites justified by that evidence.
-2. Report each prerequisite as present, missing, or unknown. Do not invent APIs, components, services, assets, runtime state, or project conventions.
-3. In `dry_run`, return a manifest with proposed paths, changes, setup/teardown and cleanup steps, risks, and unresolved blockers.
-4. In authorized `apply`, create the minimum necessary harness, fixture, or hook in a dedicated test/temp location. Avoid broad project changes and preserve existing user data.
-5. Make operations idempotent: detect and reuse compatible artifacts, avoid duplicate injection, and never overwrite unrelated files. Provide deterministic teardown or cleanup for every created artifact.
-6. Report actual created/reused paths and any failures or unresolved prerequisites honestly. Do not represent a partial apply as complete.
+1. Determine the repository stack, source/test scope, and available static-analysis or symbol tools from inspected files and tool output.
+2. Inventory methods in scope. For each, record its definition location and relevant call/usage sites (callers, callees, tests, and other direct references) with evidence excerpts. If exhaustive discovery is unavailable, state the bounded search and limitation.
+3. Record execution parameters and observed runner conventions from configuration, scripts, and test files. Do not invent a command or silently substitute a familiar runner. Represent unknown runner, command, or location values explicitly.
+4. Record existing test examples and the source/test search universe. Use concise excerpts and focused references, not a bulk dump of the repository.
+5. Report harness gaps, discovery limitations, required setup, teardown, and cleanup. Any provisioning must be idempotent and isolated from production code and primary content.
+6. Return the canonical JSON Harness Manifest described in [`../../references/harness-manifest.md`](../../references/harness-manifest.md) and [`../../references/schemas.md`](../../references/schemas.md). Record mode/status and separate `proposed`, `created`, and `reused` artifacts in `provisioning`; distinguish observed and unknown values.
 
-## Manifest and handoff
+## Provisioning boundary
 
-Return the environment-bootstrap manifest described in [`../../references/schemas.md`](../../references/schemas.md). Include mode, status, prerequisites, proposed/created/reused artifacts, setup, teardown, cleanup, and blockers. The core skill may then generate tests using the manifest as context; bootstrap does not generate or repair those tests.
+Only provision a test harness required for `lnd-test-core`: isolated test fixtures, harness configuration, or setup/teardown hooks. Never alter product behavior or primary scene/level files. Preserve user data, avoid duplicate injection, and provide deterministic cleanup for anything created. If safe setup is blocked, report the blocker instead of fabricating substitutes.
+
+This skill discovers method definitions and their usage sites; it does not watch, learn, or reverse-engineer an entire scene.

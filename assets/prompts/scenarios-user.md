@@ -1,10 +1,19 @@
-Create behavior-focused unit-test scenarios for the supplied target. Return JSON matching the Unit test scenario contract in `references/schemas.md`. Ground each setup, action, and assertion in the supplied evidence; identify uncertainty instead of inventing details.
+Target method:
+{{target_method}}
 
-Target:
-{{target}}
+Reduced context:
+{{reduced_context}}
 
-Context:
-{{context}}
+Relevant extended context:
+{{extended_context}}
 
-Intention, if supplied:
+Usage sites:
+{{usage_sites}}
+
+Method intention:
 {{intention}}
+
+Harness Manifest:
+{{harness_manifest}}
+
+Design three to five distinct, independently verifiable test cases for this method. Cover only applicable behavior categories, derive expected outcomes from the evidence, and do not write test code. Return only a single fenced `json` block matching the Test scenarios schema in `references/schemas.md`.

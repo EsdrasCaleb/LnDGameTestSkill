@@ -1,215 +1,93 @@
-# JSON Schemas and Examples
+# JSON Schemas
 
-All schemas use JSON Schema Draft 2020-12. These contracts describe payloads and test-related outputs; they do not prescribe a runner or implementation language. Unseen facts must still be represented as `unknown` or `not in excerpt` where applicable. Static rules are in [`test-rules.md`](test-rules.md); mutable project inputs belong in user payloads.
+Schemas use JSON Schema Draft 2020-12. The canonical harness payload is JSON as defined in [`harness-manifest.md`](harness-manifest.md). Stage output schemas preserve the source template workflow while removing language- and engine-specific assumptions.
 
-## Unit scenarios
-
-One scenario represents one behavior-focused unit-test case.
-
-### Schema
+## Harness Manifest
 
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://example.invalid/lnd-test/unit-scenario.schema.json",
-  "title": "Unit test scenario",
+  "$id": "urn:lnd-test:harness-manifest.schema",
+  "title": "LnD Harness Manifest",
   "type": "object",
   "additionalProperties": false,
-  "required": ["id", "title", "goal", "target", "setup", "actions", "assertions", "cleanup"],
+  "required": ["manifest_version", "project", "search_universe", "method_inventory", "execution_parameters", "existing_test_examples", "gaps", "limitations", "provisioning", "cleanup"],
   "properties": {
-    "id": { "type": "string", "minLength": 1 },
-    "title": { "type": "string", "minLength": 1 },
-    "goal": { "type": "string", "minLength": 1 },
-    "target": { "type": "string", "minLength": 1 },
-    "setup": { "type": "array", "items": { "type": "string" } },
-    "actions": { "type": "array", "minItems": 1, "items": { "type": "string" } },
-    "assertions": { "type": "array", "minItems": 1, "items": { "type": "string" } },
-    "cleanup": { "type": "array", "items": { "type": "string" } },
-    "evidence": { "type": "array", "items": { "type": "string" } }
-  }
-}
-```
-
-### Example
-
-```json
-{
-  "id": "damage-respects-armor",
-  "title": "Armor reduces incoming damage",
-  "goal": "Verify that positive armor reduces, but does not make negative, the resolved damage.",
-  "target": "resolve_damage(raw_damage, armor)",
-  "setup": ["Use raw_damage=10 and armor=3."],
-  "actions": ["Call resolve_damage with the supplied values."],
-  "assertions": ["The result is 7.", "The result is not negative."],
-  "cleanup": [],
-  "evidence": ["The supplied target excerpt defines damage as max(0, raw_damage - armor)."]
-}
-```
-
-## Evaluation and refinement
-
-The evaluation records concrete findings; refinement describes only changes actually made or explicitly recommends that no change is warranted.
-
-### Schema
-
-```json
-{
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://example.invalid/lnd-test/evaluation-refinement.schema.json",
-  "title": "Test evaluation and refinement",
-  "type": "object",
-  "additionalProperties": false,
-  "required": ["evaluation", "refinement"],
-  "properties": {
-    "evaluation": {
+    "manifest_version": { "type": "string", "enum": ["1.0"] },
+    "project": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["verdict", "findings"],
+      "required": ["repository_root", "stack", "engine"],
       "properties": {
-        "verdict": { "type": "string", "enum": ["pass", "needs_revision", "blocked"] },
-        "findings": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": ["severity", "category", "evidence", "recommendation"],
-            "properties": {
-              "severity": { "type": "string", "enum": ["info", "low", "medium", "high"] },
-              "category": { "type": "string", "enum": ["grounding", "coverage", "assertion", "isolation", "determinism", "maintainability", "other"] },
-              "evidence": { "type": "string" },
-              "recommendation": { "type": "string" }
-            }
-          }
+        "repository_root": { "type": "string" },
+        "stack": { "type": "string" },
+        "engine": { "type": "string" }
+      }
+    },
+    "search_universe": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source_paths", "test_paths", "excluded_paths", "discovery_notes"],
+      "properties": {
+        "source_paths": { "type": "array", "items": { "type": "string" } },
+        "test_paths": { "type": "array", "items": { "type": "string" } },
+        "excluded_paths": { "type": "array", "items": { "type": "string" } },
+        "discovery_notes": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "method_inventory": { "type": "array", "items": { "$ref": "#/$defs/method" } },
+    "execution_parameters": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["runner", "test_command", "build_command", "working_directory", "parameters", "conventions"],
+      "properties": {
+        "runner": { "type": "string" },
+        "test_command": { "type": ["string", "null"] },
+        "build_command": { "type": ["string", "null"] },
+        "working_directory": { "type": "string" },
+        "parameters": { "type": "array", "items": { "type": "string" } },
+        "conventions": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "existing_test_examples": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "framework", "notes"],
+        "properties": {
+          "path": { "type": "string" },
+          "framework": { "type": "string" },
+          "notes": { "type": "array", "items": { "type": "string" } }
         }
       }
     },
-    "refinement": {
+    "gaps": { "type": "array", "items": { "type": "string" } },
+    "limitations": { "type": "array", "items": { "type": "string" } },
+    "provisioning": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["changes", "rationale"],
+      "required": ["mode", "status", "proposed", "created", "reused", "blockers"],
       "properties": {
-        "changes": { "type": "array", "items": { "type": "string" } },
-        "rationale": { "type": "string" },
-        "unchanged_behavior": { "type": "array", "items": { "type": "string" } }
+        "mode": { "type": "string", "enum": ["dry_run", "apply"] },
+        "status": { "type": "string", "enum": ["not_required", "planned", "applied", "partial", "blocked"] },
+        "proposed": { "type": "array", "items": { "$ref": "#/$defs/artifact" } },
+        "created": { "type": "array", "items": { "$ref": "#/$defs/artifact" } },
+        "reused": { "type": "array", "items": { "$ref": "#/$defs/artifact" } },
+        "blockers": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "cleanup": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["required", "setup", "teardown", "notes"],
+      "properties": {
+        "required": { "type": "boolean" },
+        "setup": { "type": "array", "items": { "type": "string" } },
+        "teardown": { "type": "array", "items": { "type": "string" } },
+        "notes": { "type": "array", "items": { "type": "string" } }
       }
     }
-  }
-}
-```
-
-### Example
-
-```json
-{
-  "evaluation": {
-    "verdict": "needs_revision",
-    "findings": [
-      {
-        "severity": "medium",
-        "category": "coverage",
-        "evidence": "The target clamps damage at zero, but the draft only checks positive output.",
-        "recommendation": "Add a case where armor exceeds raw damage and assert a zero result."
-      }
-    ]
-  },
-  "refinement": {
-    "changes": ["Added an assertion for the zero-damage boundary."],
-    "rationale": "The boundary behavior is explicit in the supplied target code.",
-    "unchanged_behavior": ["The positive-damage assertion remains unchanged."]
-  }
-}
-```
-
-## Integration missions
-
-Discover missions from supplied scene/level context. `components` lists only observed component names or concise observed roles; it may be empty when none are in evidence.
-
-### Schema
-
-```json
-{
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://example.invalid/lnd-test/integration-mission.schema.json",
-  "title": "Integration test mission",
-  "type": "object",
-  "additionalProperties": false,
-  "required": ["id", "title", "goal", "relatedObjects", "expectedOutcome"],
-  "properties": {
-    "id": { "type": "string", "minLength": 1 },
-    "title": { "type": "string", "minLength": 1 },
-    "goal": { "type": "string", "minLength": 1 },
-    "relatedObjects": {
-      "type": "array",
-      "minItems": 1,
-      "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": ["objectName", "components"],
-        "properties": {
-          "objectName": { "type": "string", "minLength": 1 },
-          "components": { "type": "array", "items": { "type": "string" } }
-        }
-      }
-    },
-    "expectedOutcome": { "type": "string", "minLength": 1 },
-    "evidence": { "type": "array", "items": { "type": "string" } }
-  }
-}
-```
-
-### Example
-
-```json
-{
-  "id": "plate-opens-bridge",
-  "title": "Pressure plate opens the bridge",
-  "goal": "Verify the plate-to-bridge interaction from activation through traversal readiness.",
-  "relatedObjects": [
-    { "objectName": "PressurePlate", "components": ["plate input role"] },
-    { "objectName": "Bridge", "components": ["bridge gate role"] }
-  ],
-  "expectedOutcome": "After the plate is activated, the bridge reports that traversal is allowed.",
-  "evidence": ["The supplied excerpt connects PressurePlate activation to Bridge.open()."]
-}
-```
-
-## Environment-bootstrap manifests
-
-Manifests report proposals and real outcomes separately. `created` is for artifacts actually created; a dry run must not claim creations.
-
-### Schema
-
-```json
-{
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://example.invalid/lnd-test/env-bootstrap-manifest.schema.json",
-  "title": "Environment bootstrap manifest",
-  "type": "object",
-  "additionalProperties": false,
-  "required": ["mode", "status", "prerequisites", "proposed", "created", "reused", "setup", "teardown", "cleanup", "blockers"],
-  "properties": {
-    "mode": { "type": "string", "enum": ["dry_run", "apply"] },
-    "status": { "type": "string", "enum": ["ready", "planned", "applied", "blocked", "partial"] },
-    "prerequisites": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": ["name", "state", "evidence"],
-        "properties": {
-          "name": { "type": "string", "minLength": 1 },
-          "state": { "type": "string", "enum": ["present", "missing", "unknown"] },
-          "evidence": { "type": "string" }
-        }
-      }
-    },
-    "proposed": { "type": "array", "items": { "$ref": "#/$defs/artifact" } },
-    "created": { "type": "array", "items": { "$ref": "#/$defs/artifact" } },
-    "reused": { "type": "array", "items": { "$ref": "#/$defs/artifact" } },
-    "setup": { "type": "array", "items": { "type": "string" } },
-    "teardown": { "type": "array", "items": { "type": "string" } },
-    "cleanup": { "type": "array", "items": { "type": "string" } },
-    "blockers": { "type": "array", "items": { "type": "string" } }
   },
   "$defs": {
     "artifact": {
@@ -217,31 +95,132 @@ Manifests report proposals and real outcomes separately. `created` is for artifa
       "additionalProperties": false,
       "required": ["path", "purpose"],
       "properties": {
-        "path": { "type": "string", "minLength": 1 },
-        "purpose": { "type": "string", "minLength": 1 }
+        "path": { "type": "string" },
+        "purpose": { "type": "string" }
+      }
+    },
+    "location": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "start_line", "end_line"],
+      "properties": {
+        "path": { "type": "string" },
+        "start_line": { "type": ["integer", "null"] },
+        "end_line": { "type": ["integer", "null"] }
+      }
+    },
+    "usage_site": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["relationship", "method_id", "location", "excerpt"],
+      "properties": {
+        "relationship": { "type": "string", "enum": ["caller", "callee", "test_reference", "other"] },
+        "method_id": { "type": "string" },
+        "location": { "$ref": "#/$defs/location" },
+        "excerpt": { "type": "string" }
+      }
+    },
+    "method": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["method_id", "signature", "definition", "usage_sites", "dependencies"],
+      "properties": {
+        "method_id": { "type": "string" },
+        "signature": { "type": "string" },
+        "definition": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["path", "start_line", "end_line", "excerpt"],
+          "properties": {
+            "path": { "type": "string" },
+            "start_line": { "type": ["integer", "null"] },
+            "end_line": { "type": ["integer", "null"] },
+            "excerpt": { "type": "string" }
+          }
+        },
+        "usage_sites": { "type": "array", "items": { "$ref": "#/$defs/usage_site" } },
+        "dependencies": { "type": "array", "items": { "type": "string" } }
       }
     }
   }
 }
 ```
 
-### Example
+## Test scenarios
+
+The scenario contract mirrors the source workflow's `testCases` payload. It contains planning data only, not test code.
 
 ```json
 {
-  "mode": "dry_run",
-  "status": "planned",
-  "prerequisites": [
-    { "name": "Python standard-library unittest", "state": "present", "evidence": "The fixture uses unittest and the target has no external imports." }
-  ],
-  "proposed": [
-    { "path": "tests/isolated/mission_harness.py", "purpose": "Hold test-only mission setup and teardown." }
-  ],
-  "created": [],
-  "reused": [],
-  "setup": ["Construct isolated test entities from the supplied fixture."],
-  "teardown": ["Release test-only entities after each test."],
-  "cleanup": ["Remove the isolated harness only if it was created by this authorized apply."],
-  "blockers": []
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:lnd-test:test-scenarios.schema",
+  "title": "Method test scenarios",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["testCases"],
+  "properties": {
+    "testCases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "title", "category", "preconditions", "actions", "expected_outcome"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "title": { "type": "string", "minLength": 1 },
+          "category": { "type": "string", "enum": ["HappyPath", "EdgeCase", "Boundary", "FailureMode"] },
+          "preconditions": { "type": "array", "items": { "type": "string" } },
+          "actions": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+          "expected_outcome": { "type": "array", "minItems": 1, "items": { "type": "string" } }
+        }
+      }
+    }
+  }
+}
+```
+
+Example:
+
+```json
+{
+  "testCases": [
+    {
+      "id": "TC01",
+      "title": "Damage is reduced by armor",
+      "category": "HappyPath",
+      "preconditions": ["The manifest identifies ApplyDamage(amount, armor) and its call to ReduceDamage."],
+      "actions": ["Invoke the public ApplyDamage path with amount 10 and armor 3."],
+      "expected_outcome": ["The observed health state decreases by 7."]
+    }
+  ]
+}
+```
+
+## Evaluation
+
+This matches the source workflow's concise refinement recommendation contract. Evaluation does not emit rewritten test code.
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:lnd-test:evaluation.schema",
+  "title": "Test evaluation",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["status", "refinements"],
+  "properties": {
+    "status": { "type": "string", "enum": ["NO_IMPROVEMENT_NEEDED", "NEEDS_IMPROVEMENT"] },
+    "refinements": { "type": "array", "items": { "type": "string" } }
+  }
+}
+```
+
+Example:
+
+```json
+{
+  "status": "NEEDS_IMPROVEMENT",
+  "refinements": ["Add an assertion for the observed lower-bound behavior when armor exceeds incoming damage."]
 }
 ```

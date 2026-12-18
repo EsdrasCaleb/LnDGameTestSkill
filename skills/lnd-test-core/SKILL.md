@@ -1,32 +1,30 @@
 ---
 name: lnd-test-core
-description: Plan, generate, evaluate, refine, and correct engine-agnostic game tests from supplied code and project context. Use for unit tests and mission-based integration tests.
+description: Generate, evaluate, refine, and correct tests for methods in a declared repository scope using a Harness Manifest and evidence-driven context reduction.
 ---
 
 # LnD Test Core
 
-Use this skill to turn supplied behavior and project evidence into useful tests. Outputs are tests and test-related structured data only. This skill never edits production code, primary scene/level files, or test-environment setup; use `lnd-test-env-bootstrap` for isolated test prerequisites.
+Generate tests for methods listed in a Harness Manifest. Work across languages, engines, platforms, and test frameworks; the manifest's observed project conventions determine the concrete test format. Outputs are test artifacts and structured test-planning/review data only.
 
 ## Inputs
 
-Accept only the inputs provided by the caller: target code or symbols, context, optional intention, unit scenarios, integration missions, draft tests, stage flags/preset, and actual runner/compiler errors. `scene_excerpt` may be source text, structured data, or a caller/model summary. Mutable values belong in the user payload, not in static system/reference text.
+Use the canonical JSON Harness Manifest from `lnd-test-env-bootstrap`, plus mutable stage inputs as needed: `target_method`, `reduced_context`, `extended_context`, `usage_sites`, `harness_manifest`, `intention`, `test_scenarios`, `test_code`, and actual `errors`. These belong in user payloads, never in static system/reference rules.
 
-## Workflow
+## Method-driven workflow
 
-1. **Intention** — when enabled and not already supplied, state the target behavior and boundaries using only the supplied evidence.
-2. **Planning** — when enabled, produce unit scenarios for a unit target, or discover integration missions from scene/level context. Mission output is JSON with `id`, `title`, `goal`, `relatedObjects` (each with `objectName` and observed `components`/roles), and `expectedOutcome`.
-3. **Generation** — generate a self-contained test for the supplied target and selected scenario/mission. Prefer the target code plus concise, relevant summaries and connections of participating entities. Do not dump every method of every participating object by default.
-4. **Evaluation and enhancement** — for each configured loop, evaluate the test against evidence, coverage, isolation, determinism, and maintainability; apply only evidence-backed improvements. Stop early if no material improvement is justified.
-5. **Correction** — only when actual runner/compiler feedback is supplied, make the smallest test-only correction that addresses it. Never guess at errors or silently change production behavior.
+1. **Select scope** — use an explicit method selection if supplied; otherwise process every method in the manifest's `method_inventory`. Do not silently skip methods. If inventory is incomplete or bounded, disclose the manifest's limitation.
+2. **Reduce context** — start with the target method and the smallest containing class/module context. Use the manifest's existing summaries, definitions, and usage-site excerpts.
+3. **Expand context on demand** — when reduced context cannot establish behavior, inspect only relevant callers, callees, direct usages, dependencies, and test examples from the manifest/search universe. Preserve each fact's path and evidence. Do not expand the entire repository by default.
+4. **Intention** — if enabled and not already supplied, describe the method's observable functional intention in one concise technical sentence, based on source and relevant usage evidence rather than implementation speculation.
+5. **Scenarios** — if enabled, create three to five distinct, independently verifiable test cases per selected method. Cover applicable happy paths, boundaries, state transitions, and failure modes without forcing irrelevant categories. Return only scenarios, not test code.
+6. **Generation** — generate tests following the observed runner/framework and conventions in the manifest. Use Arrange/Act/Assert when it fits the framework. Implement only a supplied specific scenario when one is selected; otherwise cover the relevant scenarios. If scenario planning was skipped and none were supplied, generate directly from method evidence without creating intermediate scenario output. Do not invent APIs, use private methods, introduce fake production types, or modify product code.
+7. **Evaluation** — when configured, review generated/existing test code against the method evidence, intention, scenarios, usage context, and harness conventions. Report real defects only; return the evaluation contract from `references/schemas.md`.
+8. **Refinement** — apply only valid, material evaluation refinements, preserving valid assertions and intended behavior. Return the complete updated test artifact.
+9. **Correction** — only with actual build/runner errors, make the smallest test-only correction using the supplied signatures and harness context. Preserve intent and assertions where possible; report unresolved blockers rather than guessing.
 
-## Stage controls
+## Stage controls and boundaries
 
-Use `enable_intention` (default `true`), `enable_scenarios` (default `true`), `enhancement_loops` (default `1`), `max_corrections` (default `3`), and optional preset `unit-fast`, `unit-full`, or `integration-mission`. Explicit flag values override preset defaults. A zero loop/attempt count skips that stage entirely. A disabled stage must consume no unnecessary tokens and must not emit a placeholder result. Exact defaults and preset behavior are in [`../../references/stage-flags.md`](../../references/stage-flags.md).
+Use `enable_intention=true`, `enable_scenarios=true`, `enhancement_loops=1`, and `max_corrections=3` unless overridden. Optional presets are `unit-fast` and `unit-full`; explicit flags win. A false/zero setting skips that work entirely: no unnecessary analysis/tokens, no placeholder output, and no fabricated result. Do not correct without actual errors.
 
-## Grounding and safety
-
-- Never fabricate APIs, objects, components, runtime state, expected behavior, or error details. Distinguish evidence from inference.
-- In scene/level/entity summaries, mark unseen or ambiguous values `unknown` or `not in excerpt`; do not fill gaps with plausible guesses.
-- Keep assertions traceable to target code, explicit intent, scenario/mission evidence, or stated expected outcomes. Call out contradictory or insufficient evidence.
-- Keep generated artifacts focused on tests. Do not modify product code, main scene/level files, or project-wide configuration.
-- Follow [`../../references/test-rules.md`](../../references/test-rules.md) and the relevant JSON contract in [`../../references/schemas.md`](../../references/schemas.md).
+Never edit product code, project-wide configuration, or primary scene/level files. Harness discovery/provisioning belongs to `lnd-test-env-bootstrap`. Follow [`../../references/test-rules.md`](../../references/test-rules.md), [`../../references/stage-flags.md`](../../references/stage-flags.md), and the contracts in [`../../references/schemas.md`](../../references/schemas.md).

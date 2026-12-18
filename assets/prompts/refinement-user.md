@@ -1,13 +1,16 @@
-Refine the supplied test only where the evaluation identifies a material, evidence-backed improvement. Preserve supported intended behavior and assertions. Return the complete refined test and a concise change rationale. If no material change is justified, return the original test unchanged and say so.
+Target method and context:
+{{target_method}}
+{{reduced_context}}
+{{extended_context}}
 
-Target:
-{{target}}
+Harness Manifest and usage sites:
+{{harness_manifest}}
+{{usage_sites}}
 
-Context:
-{{context}}
+Current test artifact:
+{{test_code}}
 
-Evaluation:
-{{evaluation}}
+Requested evidence-backed improvements:
+{{refinements}}
 
-Current test:
-{{test}}
+Apply only valid, material improvements supported by the supplied evidence. Preserve valid tests, assertions, observed setup, and project conventions. Return the complete updated test artifact in one fenced code block using the observed language when known.
