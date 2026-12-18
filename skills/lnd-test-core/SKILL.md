@@ -1,35 +1,32 @@
 ---
 name: lnd-test-core
-description: Engine-agnostic test generation, scenario/mission planning, review, refinement, and runner-error correction pipeline. Use for unit tests and mission-based scene/integration tests without mutating production code or scene files.
+description: Plan, generate, evaluate, refine, and correct engine-agnostic game tests from supplied code and project context. Use for unit tests and mission-based integration tests.
 ---
 
 # LnD Test Core
 
-Generate, evaluate, refine, and fix game tests across engines and runtimes. Treat all outputs strictly as tests (no engine-specific mode lock-in in the core contract).
+Use this skill to turn supplied behavior and project evidence into useful tests. Outputs are tests and test-related structured data only. This skill never edits production code, primary scene/level files, or test-environment setup; use `lnd-test-env-bootstrap` for isolated test prerequisites.
 
-## Inputs & Grounding
+## Inputs
 
-- Accept target code/symbol excerpts, optional intent, optional scenario/mission JSON, runner/compiler errors, and caller-provided scene/level context.
-- Never fabricate APIs, entity names, components, or runtime state absent from the provided context.
-- If a scene or snapshot excerpt is summarized directly by the model, flag uncertain or unseen fields as `unknown` / `not in excerpt`.
-
-## Stage Flags & Defaults
-
-| Stage | Flag | Default | Skip When |
-| --- | --- | --- | --- |
-| Intention | `enable_intention` | `true` | `false` or intent already supplied |
-| Scenarios / Missions | `enable_scenarios` | `true` | `false` or explicit case/mission supplied |
-| Enhancement | `enhancement_loops` | `1` | `0` (fast/draft mode) |
-| Correction | `max_corrections` | `3` | `0` (static/dry-run mode) |
+Accept only the inputs provided by the caller: target code or symbols, context, optional intention, unit scenarios, integration missions, draft tests, stage flags/preset, and actual runner/compiler errors. `scene_excerpt` may be source text, structured data, or a caller/model summary. Mutable values belong in the user payload, not in static system/reference text.
 
 ## Workflow
 
-1. **Intention** (unless skipped): summarize the expected behavior of the target or mission.
-2. **Scenarios / Missions** (unless skipped): produce structured JSON cases or behavior missions (participants, observed roles/components, goal, assertions).
-3. **Generation**: write a self-contained test grounded in the provided context; for integration missions, model interaction across participating entities rather than over-mocking.
-4. **Enhancement** (`enhancement_loops` times, unless `0`): critique gaps/fragility and refine only when material improvement is possible.
-5. **Correction** (up to `max_corrections` times, unless `0`): apply minimal fixes from actual build/runner errors.
+1. **Intention** — when enabled and not already supplied, state the target behavior and boundaries using only the supplied evidence.
+2. **Planning** — when enabled, produce unit scenarios for a unit target, or discover integration missions from scene/level context. Mission output is JSON with `id`, `title`, `goal`, `relatedObjects` (each with `objectName` and observed `components`/roles), and `expectedOutcome`.
+3. **Generation** — generate a self-contained test for the supplied target and selected scenario/mission. Prefer the target code plus concise, relevant summaries and connections of participating entities. Do not dump every method of every participating object by default.
+4. **Evaluation and enhancement** — for each configured loop, evaluate the test against evidence, coverage, isolation, determinism, and maintainability; apply only evidence-backed improvements. Stop early if no material improvement is justified.
+5. **Correction** — only when actual runner/compiler feedback is supplied, make the smallest test-only correction that addresses it. Never guess at errors or silently change production behavior.
 
-## Boundaries
+## Stage controls
 
-- Do **not** create/modify scene files, harnesses, fixtures, or production code; delegate environment discovery and provisioning to `lnd-test-env-bootstrap`.
+Use `enable_intention` (default `true`), `enable_scenarios` (default `true`), `enhancement_loops` (default `1`), `max_corrections` (default `3`), and optional preset `unit-fast`, `unit-full`, or `integration-mission`. Explicit flag values override preset defaults. A zero loop/attempt count skips that stage entirely. A disabled stage must consume no unnecessary tokens and must not emit a placeholder result. Exact defaults and preset behavior are in [`../../references/stage-flags.md`](../../references/stage-flags.md).
+
+## Grounding and safety
+
+- Never fabricate APIs, objects, components, runtime state, expected behavior, or error details. Distinguish evidence from inference.
+- In scene/level/entity summaries, mark unseen or ambiguous values `unknown` or `not in excerpt`; do not fill gaps with plausible guesses.
+- Keep assertions traceable to target code, explicit intent, scenario/mission evidence, or stated expected outcomes. Call out contradictory or insufficient evidence.
+- Keep generated artifacts focused on tests. Do not modify product code, main scene/level files, or project-wide configuration.
+- Follow [`../../references/test-rules.md`](../../references/test-rules.md) and the relevant JSON contract in [`../../references/schemas.md`](../../references/schemas.md).
